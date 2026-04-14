@@ -1,0 +1,128 @@
+Olá! Você é meu assistente especialista em Machine Learning (skill ASSISTENTE-ML).
+
+Estou te enviando junto a este prompt:
+1. O PDF com a especificação técnica do projeto de Diagnósticos para Biomedicina (criado na aula anterior)
+2. O código Python abaixo que já foi gerado e testado com sucesso
+
+---
+
+CONTEXTO DO PROJETO:
+Estou desenvolvendo um sistema de predição de risco clínico com base em dados biomédicos simulados, para um projeto acadêmico de Machine Learning aplicado à Biomedicina.
+
+---
+
+CÓDIGO DO GERADOR DE DATASET (já testado - gera pacientes.csv com 2000 registros):
+
+import pandas as pd
+import numpy as np
+
+np.random.seed(42)
+N = 2000
+
+nomes_masculinos = ['Carlos','João','Pedro','Lucas','Marcos','Rafael','Bruno',
+                    'Diego','Felipe','André','Thiago','Rodrigo','Eduardo','Gustavo',
+                    'Henrique','Leonardo','Mateus','Paulo','Ricardo','Sérgio']
+nomes_femininos  = ['Ana','Maria','Julia','Fernanda','Camila','Beatriz','Larissa',
+                    'Patrícia','Renata','Vanessa','Aline','Bruna','Carla','Daniela',
+                    'Elisa','Gabriela','Helena','Isabela','Juliana','Letícia']
+todos_nomes = nomes_masculinos + nomes_femininos
+
+nomes      = np.random.choice(todos_nomes, N)
+idades     = np.random.randint(18, 100, N)
+glicose    = np.random.normal(100, 25, N).clip(60, 300)
+pressao    = np.random.normal(120, 20, N).clip(80, 200)
+imc        = np.random.normal(26, 5, N).clip(15, 50)
+colesterol = np.random.normal(190, 40, N).clip(100, 400)
+
+def calcular_risco(idade, glicose, pressao, imc, colesterol):
+    pontos = 0
+    if idade >= 60:         pontos += 2
+    elif idade >= 40:       pontos += 1
+    if glicose >= 126:      pontos += 2
+    elif glicose >= 100:    pontos += 1
+    if pressao >= 140:      pontos += 2
+    elif pressao >= 130:    pontos += 1
+    if imc >= 30:           pontos += 2
+    elif imc >= 25:         pontos += 1
+    if colesterol >= 240:   pontos += 2
+    elif colesterol >= 200: pontos += 1
+    if pontos <= 2:  return 0
+    elif pontos <= 5: return 1
+    else:            return 2
+
+risco = np.array([calcular_risco(idades[i], glicose[i], pressao[i], imc[i], colesterol[i]) for i in range(N)])
+
+df = pd.DataFrame({
+    'nome':       nomes,
+    'idade':      idades.astype(int),
+    'glicose':    glicose.round(1),
+    'pressao':    pressao.round(1),
+    'imc':        imc.round(2),
+    'colesterol': colesterol.round(1),
+    'risco':      risco
+})
+
+df.to_csv('pacientes.csv', index=False)
+print('Dataset gerado:', len(df), 'registros')
+print(df['risco'].value_counts().sort_index())
+
+---
+
+CÓDIGO DO PIPELINE DE MACHINE LEARNING (já testado - treina 3 modelos e gera gráficos):
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.preprocessing import StandardScaler, label_binarize
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import (accuracy_score, precision_score, recall_score,
+                             f1_score, confusion_matrix, ConfusionMatrixDisplay,
+                             roc_curve, auc)
+
+df = pd.read_csv('pacientes.csv')
+X  = df[['idade','glicose','pressao','imc','colesterol']]
+y  = df['risco']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+scaler     = StandardScaler()
+X_train_sc = scaler.fit_transform(X_train)
+X_test_sc  = scaler.transform(X_test)
+
+modelos = {
+    'Regressão Logística': LogisticRegression(max_iter=1000, random_state=42),
+    'Random Forest':       RandomForestClassifier(n_estimators=100, random_state=42),
+    'KNN':                 KNeighborsClassifier(n_neighbors=5)
+}
+
+resultados = {}
+for nome, modelo in modelos.items():
+    modelo.fit(X_train_sc, y_train)
+    y_pred = modelo.predict(X_test_sc)
+    acc    = accuracy_score(y_test, y_pred)
+    prec   = precision_score(y_test, y_pred, average='weighted', zero_division=0)
+    rec    = recall_score(y_test, y_pred, average='weighted', zero_division=0)
+    f1     = f1_score(y_test, y_pred, average='weighted', zero_division=0)
+    cv     = cross_val_score(modelo, X_train_sc, y_train, cv=5, scoring='accuracy')
+    resultados[nome] = {'modelo': modelo, 'acuracia': acc, 'precisao': prec,
+                        'recall': rec, 'f1': f1, 'cv_media': cv.mean(), 'y_pred': y_pred}
+    print(f'{nome} | Acurácia: {acc:.4f} | F1: {f1:.4f} | CV: {cv.mean():.4f}')
+
+melhor_nome = max(resultados, key=lambda k: resultados[k]['acuracia'])
+melhor      = resultados[melhor_nome]
+print(f'\nMelhor modelo: {melhor_nome} ({melhor["acuracia"]:.4f})')
+
+---
+
+O QUE PRECISO QUE VOCÊ FAÇA:
+
+1. Leia o PDF da especificação técnica que estou anexando
+2. Verifique se os códigos acima estão alinhados com o que foi definido na especificação técnica do projeto
+3. Se houver divergências (variáveis diferentes, regras de risco diferentes, modelos diferentes), ajuste os códigos para ficarem 100% alinhados com a especificação
+4. Se estiver tudo alinhado, confirme e explique brevemente o que cada parte do código faz em relação ao projeto
+5. Sugira melhorias se identificar algo que possa tornar o projeto mais robusto ou didático
+
+Obrigado!
